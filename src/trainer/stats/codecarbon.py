@@ -161,50 +161,54 @@ class CodeCarbonStats(base.TrainerStats):
         run_number = f"run_{run_num}_"
         # GPU ranks - wrap in torch.device
         gpu_id = self.device.index
-        # log the losses
+        # log the losses and rewards
         self.losses = []
+        self.rewards = []
         self.project_name = project_name
         self.output_dir = output_dir
         os.makedirs(self.output_dir, exist_ok=True)
         
         # Normal-mode tracker to track the entire training loop
         self.total_training_tracker = OfflineEmissionsTracker(
-            project_name = project_name, 
+            project_name = project_name,
             country_iso_code = "CAN",
             region = "quebec",
-            save_to_file = False, 
+            save_to_file = False,
             output_handlers = [SimpleFileOutput(output_file_name = f"{run_number}cc_full_rank_{gpu_id}.csv", output_dir=output_dir)],
             allow_multiple_runs = True,
             log_level = "warning",
             gpu_ids = [gpu_id],
+            measure_power_secs = 0.1,
         )
 
         # Task-mode tracker to track steps (iterations) within the training loop
         self.training_step_tracker = OfflineEmissionsTracker(
-            project_name = project_name, 
+            project_name = project_name,
             experiment_name = "steps", #experiment_name required by task_out() method
-            country_iso_code = "CAN", 
-            region = "quebec", 
-            save_to_file = False, 
+            country_iso_code = "CAN",
+            region = "quebec",
+            save_to_file = False,
             output_handlers = [SimpleFileOutput(output_file_name = f"{run_number}cc_step_rank_{gpu_id}.csv", output_dir=output_dir)],
-            allow_multiple_runs = True, 
-            api_call_interval = -1, 
+            allow_multiple_runs = True,
+            api_call_interval = -1,
             gpu_ids = [gpu_id],
             log_level = "warning",
+            measure_power_secs = 0.1,
         )
-        
+
         # Task-mode tracker to track individual substeps (forward pass, backward pass, optimiser step)
         self.training_substep_tracker = OfflineEmissionsTracker(
-            project_name = project_name, 
+            project_name = project_name,
             experiment_name = "substeps", #experiment_name required by task_out() method
-            country_iso_code = "CAN", 
-            region = "quebec", 
-            save_to_file = False, 
+            country_iso_code = "CAN",
+            region = "quebec",
+            save_to_file = False,
             output_handlers = [SimpleFileOutput(output_file_name = f"{run_number}cc_substep_rank_{gpu_id}.csv", output_dir=output_dir)],
-            allow_multiple_runs = True, 
-            api_call_interval = -1, 
+            allow_multiple_runs = True,
+            api_call_interval = -1,
             gpu_ids = [gpu_id],
             log_level = "warning",
+            measure_power_secs = 0.1,
         )
 
         # Initialise task-mode trackers
@@ -266,20 +270,31 @@ class CodeCarbonStats(base.TrainerStats):
 
     def log_stats(self) -> None:
         """
-        Log the loss statistics to an external file.
+        Log the loss and reward statistics to external files.
         """
-        # losses as dataframe
-        df = pd.DataFrame([[x["task_name"], x["loss"].item()] for x in self.losses])
-        
-        # save to file ({output_dir}/losses/run_{run_num}_cc_loss_rank_{gpu_id}.csv)
         run_number = f"run_{self.run_num}_"
         gpu_id = self.device.index
         losses_dir = os.path.join(self.output_dir, "losses")
         os.makedirs(losses_dir, exist_ok=True)
-        save_file_path = os.path.join(losses_dir, f"{run_number}cc_loss_rank_{gpu_id}.csv")
-        df.to_csv(save_file_path, index=False)
 
-        logger.info(f"CODECARBON LOSS LOGGING: Rank {gpu_id} - Run {self.run_num} - Losses saved to {save_file_path}")
+        # losses as dataframe with named columns
+        loss_df = pd.DataFrame(
+            [[x["task_name"], x["loss"].item()] for x in self.losses],
+            columns=["task_name", "loss"],
+        )
+        loss_path = os.path.join(losses_dir, f"{run_number}cc_loss_rank_{gpu_id}.csv")
+        loss_df.to_csv(loss_path, index=False)
+        logger.info(f"CODECARBON LOSS LOGGING: Rank {gpu_id} - Run {self.run_num} - Losses saved to {loss_path}")
+
+        # rewards as dataframe
+        if self.rewards:
+            reward_df = pd.DataFrame(
+                [[x["task_name"], x["reward"]] for x in self.rewards],
+                columns=["task_name", "reward"],
+            )
+            reward_path = os.path.join(losses_dir, f"{run_number}cc_reward_rank_{gpu_id}.csv")
+            reward_df.to_csv(reward_path, index=False)
+            logger.info(f"CODECARBON REWARD LOGGING: Rank {gpu_id} - Run {self.run_num} - Rewards saved to {reward_path}")
 
     def log_loss(self, loss: torch.Tensor) -> None:
         """
@@ -289,6 +304,17 @@ class CodeCarbonStats(base.TrainerStats):
             {
                 "task_name": f"Step #{self.iteration}",
                 "loss": loss.to(torch.device("cpu"), non_blocking=True),
+            }
+        )
+
+    def log_reward(self, reward: float) -> None:
+        """
+        Take the reward from the training loop and accumulate it for logging.
+        """
+        self.rewards.append(
+            {
+                "task_name": f"Step #{self.iteration}",
+                "reward": float(reward),
             }
         )
 

@@ -148,11 +148,21 @@ class TrainerStats(ABC):
         pass
 
     @abstractmethod
+    def log_reward(self, reward: float) -> None:
+        """Logs the reward of the current step.
+
+        This method should be called after each training step to record the
+        reward signal (e.g. molecule quality score in GFlowNet).
+
+        """
+        pass
+
+    @abstractmethod
     def log_stats(self) -> None:
         """Logs information about the data accumulated so far.
 
-        This method should be called to log information about the data 
-        accumulated. Typically, this is likely to be called after `stop_train`, 
+        This method should be called to log information about the data
+        accumulated. Typically, this is likely to be called after `stop_train`,
         but implementations could want to leverage this differently.
 
         """

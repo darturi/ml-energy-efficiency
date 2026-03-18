@@ -18,7 +18,7 @@ class Config(_BaseConfig):
         self.model_configs = models_config.ModelConfigs()
         self._arg_trainer = _Arg(type=str, help="How to train the model", default="simple")
         self.trainer_configs = trainers_config.TrainerConfigs()
-        self._arg_trainer_stats = _Arg(type=str, help="Type of statistics to gather. By default it is set to no-op, which ignores everything.", default="no-op")
+        self._arg_trainer_stats = _Arg(type=str, help="Type of statistics to gather. By default it is set to no-op, which ignores everything.", default="noop")
         self.trainer_stats_configs = trainer_stats_config.TrainerStatsConfigs()
         self._arg_data = _Arg(type=str, help="Dataset module to use to load data.", default="dataset")
         self.data_configs = data_config.DataConfigs()

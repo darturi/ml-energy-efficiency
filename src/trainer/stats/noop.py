@@ -57,6 +57,9 @@ class NOOPTrainerStats(base.TrainerStats):
     def log_step(self) -> None:
         pass
 
+    def log_reward(self, reward: float) -> None:
+        pass
+
     def log_stats(self) -> None:
         pass
 
