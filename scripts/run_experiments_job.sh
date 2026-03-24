@@ -121,6 +121,33 @@ for BATCH_SIZE in "${BATCH_SIZES[@]}"; do
             echo ""
         done
     done
+
+    # --- combined finegrained run (canonical timeline + CUDA-synced step energy) ---
+    for RUN in $(seq 0 $((NUM_RUNS - 1))); do
+        ALL_DIR="${RESULTS_DIR}/bs${BATCH_SIZE}/finegrained_all"
+        mkdir -p "${ALL_DIR}"
+
+        echo "------------------------------------------------------"
+        echo "Starting  batch_size=${BATCH_SIZE}  mode=finegrained  phase=all  run=${RUN}  $(date)"
+        echo "------------------------------------------------------"
+
+        python3 launch.py \
+            --model gflownet \
+            --data gflownet \
+            --trainer_stats gflownet \
+            --trainer_stats_configs.gflownet.mode finegrained \
+            --trainer_stats_configs.gflownet.phase all \
+            --trainer_stats_configs.gflownet.output_dir "${ALL_DIR}" \
+            --trainer_stats_configs.gflownet.run_num "${RUN}" \
+            --trainer_stats_configs.gflownet.poll_interval_ms 500 \
+            --model_configs.gflownet.batch_size "${BATCH_SIZE}" \
+            --model_configs.gflownet.num_training_steps "${NUM_STEPS}" \
+            --model_configs.gflownet.max_duration_s "${MAX_DURATION_S}" \
+            --model_configs.gflownet.seed "${SEEDS[${RUN}]}"
+
+        echo "Finished  batch_size=${BATCH_SIZE}  mode=finegrained  phase=all  run=${RUN}  $(date)"
+        echo ""
+    done
 done
 
 echo "======================================================"

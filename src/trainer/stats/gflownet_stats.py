@@ -181,6 +181,8 @@ class _GFlowNetFineGrainedStats(base.TrainerStats):
         }
         self._step_ts: list = []       # list of (start, end) perf_counter tuples
         self._current_step_start = 0.0
+        self._sampling_ts: list = []   # list of (start, end) perf_counter tuples for sampling phase
+        self._sample_phase_start: float = 0.0
         self._losses: list = []
         self._rewards: list = []
         self._train_start_ts = 0.0
@@ -198,6 +200,8 @@ class _GFlowNetFineGrainedStats(base.TrainerStats):
     # -- step boundaries (active only in all-phases mode) --
 
     def start_step(self) -> None:
+        if self._sample_phase_start > 0:
+            self._sampling_ts.append((self._sample_phase_start, time.perf_counter()))
         if self._phase == "all":
             torch.cuda.synchronize(self._device)
         self._current_step_start = time.perf_counter()
@@ -206,6 +210,7 @@ class _GFlowNetFineGrainedStats(base.TrainerStats):
         if self._phase == "all":
             torch.cuda.synchronize(self._device)
         self._step_ts.append((self._current_step_start, time.perf_counter()))
+        self._sample_phase_start = time.perf_counter()
 
     # -- phase timers (each phase's sync points active only when targeted) --
 
@@ -263,17 +268,22 @@ class _GFlowNetFineGrainedStats(base.TrainerStats):
         self._write_timeline(out, run)
         self._write_phase_timing(out, run)
         self._write_step_energy(out, run)
+        if self._sampling_ts:
+            self._write_sampling_csv(out, run)
         self._write_losses(out, run)
         if self._rewards:
             self._write_rewards(out, run)
 
     def _write_timeline(self, out: str, run: int) -> None:
         path = os.path.join(out, f"run_{run}_timeline.csv")
+        samples = self._monitor.samples
+        baseline_energy = samples[0][4] if samples else 0.0
         with open(path, "w", newline="") as f:
             writer = csv.writer(f)
-            writer.writerow(["elapsed_s", "gpu_util_pct", "gpu_mem_used_mb", "cpu_util_pct", "cumulative_energy_mj"])
-            for ts, gpu_util, gpu_mem, cpu_util, energy_mj in self._monitor.samples:
-                writer.writerow([ts - self._train_start_ts, gpu_util, gpu_mem, cpu_util, energy_mj])
+            writer.writerow(["elapsed_s", "gpu_util_pct", "gpu_mem_used_mb", "cpu_util_pct", "energy_mj"])
+            for ts, gpu_util, gpu_mem, cpu_util, energy_mj in samples:
+                writer.writerow([ts - self._train_start_ts, gpu_util, gpu_mem, cpu_util,
+                                 energy_mj - baseline_energy])
         logger.info(f"GFlowNet timeline saved to {path}")
 
     def _write_phase_timing(self, out: str, run: int) -> None:
@@ -297,10 +307,7 @@ class _GFlowNetFineGrainedStats(base.TrainerStats):
         path = os.path.join(out, f"run_{run}_step_energy.csv")
         samples = self._monitor.samples
         if not samples or not self._step_ts:
-            if self._phase != "all":
-                logger.info("step_energy.csv skipped (step timestamps not recorded in phase=%r mode)", self._phase)
-            else:
-                logger.warning("No monitor samples or step timestamps; skipping step_energy.csv")
+            logger.warning("No monitor samples or step timestamps; skipping step_energy.csv")
             return
 
         ts_arr = [s[0] for s in samples]
@@ -325,6 +332,31 @@ class _GFlowNetFineGrainedStats(base.TrainerStats):
                 e_end = interp(end)
                 writer.writerow([step, start, end, end - start, e_end - e_start])
         logger.info(f"GFlowNet step energy saved to {path}")
+
+    def _write_sampling_csv(self, out: str, run: int) -> None:
+        path = os.path.join(out, f"run_{run}_sampling.csv")
+        samples = self._monitor.samples
+        ts_arr = [s[0] for s in samples]
+        energy_arr = [s[4] for s in samples]
+
+        def interp(t: float) -> float:
+            if t <= ts_arr[0]: return energy_arr[0]
+            if t >= ts_arr[-1]: return energy_arr[-1]
+            for i in range(len(ts_arr) - 1):
+                if ts_arr[i] <= t <= ts_arr[i + 1]:
+                    frac = (t - ts_arr[i]) / (ts_arr[i + 1] - ts_arr[i])
+                    return energy_arr[i] + frac * (energy_arr[i + 1] - energy_arr[i])
+            return energy_arr[-1]
+
+        with open(path, "w", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow(["step", "start_ts", "end_ts", "duration_s", "inferred_energy_mj"])
+            for step, (start, end) in enumerate(self._sampling_ts):
+                e_start = interp(start) if samples else float("nan")
+                e_end = interp(end) if samples else float("nan")
+                writer.writerow([step, start, end, end - start,
+                                 e_end - e_start if samples else float("nan")])
+        logger.info(f"GFlowNet sampling phase saved to {path}")
 
     def _write_losses(self, out: str, run: int) -> None:
         path = os.path.join(out, f"run_{run}_losses.csv")

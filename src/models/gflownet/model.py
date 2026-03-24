@@ -222,9 +222,7 @@ def gflownet_init(conf, dataset):
             try:
                 self._stats.start_forward()
                 try:
-                    with torch.autocast(device_type=self.device.type, dtype=torch.bfloat16,
-                                        enabled=(self.device.type == 'cuda')):
-                        loss, info = self.algo.compute_batch_losses(self.model, batch)
+                    loss, info = self.algo.compute_batch_losses(self.model, batch)
                 finally:
                     self._stats.stop_forward()
 
