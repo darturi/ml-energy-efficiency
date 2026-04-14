@@ -27,17 +27,27 @@ RESULTS_DIR="/home/slurm/comp597/students/${USER}/results"
 NUM_RUNS=3
 MODES=("timing" "energy")
 
-# Large batch sizes to find the GPU-compute-bound regime.
-BATCH_SIZES=(512 256 128)
+BATCH_SIZES=(256 128 64)
 
 # Seeds for each run. Seed 0 is known-stable; update others once stable seeds are identified.
-SEEDS=(0 10 20)
+SEEDS=(30 10 20)
 
-# Safety cap — time limit (MAX_DURATION_S) will stop training first.
-NUM_STEPS=10000
+# Per-batch-size step counts derived from results_mar_26 (mean steps completed in 600 s
+# across 3 seeds, then scaled by 0.5 to target ~300 s / 5-minute runs, rounded up to
+# the nearest 5 to guarantee no run falls short of 5 minutes).
+#
+#   results_mar_26 step counts (all seeds consistent — no bimodal behaviour):
+#     BS256: mean(246, 244, 247) = 245.7 in 600 s  →  245.7 × 0.5 = 122.8  → 125
+#     BS128: mean(417, 417, 416) = 416.7 in 600 s  →  416.7 × 0.5 = 208.3  → 210
+#     BS64:  mean(691, 689)      ≈ 690   in 600 s  →  690   × 0.5 = 345    → 350
+#
+#   Expected runtime at these step counts: ~305 s (~5 min 5 s) per run.
+#   Safety cap (MAX_DURATION_S=600) remains 2× the target — well clear of normal runs.
+declare -A STEPS_PER_BS=([256]=125 [128]=210 [64]=350)
 
-# 5-minute run limit per the course instructions.
-MAX_DURATION_S=300
+# Safety wall-clock cap (2× the target duration). Bounds runaway slow seeds without
+# affecting normal runs. Set to 0 to disable.
+MAX_DURATION_S=600
 
 # ---------------------------------------------------------------------------
 # Setup
@@ -51,8 +61,8 @@ echo "GFlowNet Experiments"
 echo "Results    : ${RESULTS_DIR}"
 echo "Modes      : ${MODES[*]} + finegrained (per-phase)"
 echo "Batch sizes: ${BATCH_SIZES[*]}"
-echo "Steps cap  : ${NUM_STEPS}"
-echo "Duration   : ${MAX_DURATION_S}s per run"
+echo "Steps/BS   : 256=${STEPS_PER_BS[256]} (~305s)  128=${STEPS_PER_BS[128]} (~303s)  64=${STEPS_PER_BS[64]} (~304s)"
+echo "Safety cap : ${MAX_DURATION_S}s per run"
 echo "Runs/combo : ${NUM_RUNS}"
 echo "Seeds      : ${SEEDS[*]}"
 echo "======================================================"
@@ -65,6 +75,7 @@ echo ""
 for BATCH_SIZE in "${BATCH_SIZES[@]}"; do
     OUTPUT_DIR="${RESULTS_DIR}/bs${BATCH_SIZE}"
     mkdir -p "${OUTPUT_DIR}"
+    NUM_STEPS="${STEPS_PER_BS[$BATCH_SIZE]}"
 
     # --- timing and energy modes ---
     for MODE in "${MODES[@]}"; do

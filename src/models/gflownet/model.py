@@ -117,9 +117,9 @@ def gflownet_init(conf, dataset):
     gfn_config.num_final_gen_steps = 0
     gfn_config.opt.lr_decay = mc.lr_decay
     gfn_config.opt.clip_grad_type = "total_norm"
-    gfn_config.algo.sampling_tau = 0.9
+    gfn_config.algo.sampling_tau = 0.99
     gfn_config.cond.temperature.sample_dist = "constant"
-    gfn_config.cond.temperature.dist_params = [64.0]
+    gfn_config.cond.temperature.dist_params = [0, 64.0]
     gfn_config.replay.use = bool(mc.use_replay)
     gfn_config.num_workers = mc.num_workers
     gfn_config.pickle_mp_messages = (mc.num_workers > 0)
