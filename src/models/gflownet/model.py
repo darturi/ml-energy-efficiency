@@ -42,9 +42,9 @@ def _identity(x):
 
 
 class GFlowNetTrainer(trainer_module.Trainer):
-    """COMP597 Trainer wrapper for GFlowNet.
+    """Framework Trainer wrapper for GFlowNet.
 
-    Adapts InstrumentedSEHFragTrainer to the COMP597 Trainer interface.
+    Adapts InstrumentedSEHFragTrainer to the framework Trainer interface.
     The actual training loop is delegated to gfn_trainer.run(), with all
     stats hooks called by InstrumentedSEHFragTrainer.
     """
@@ -141,7 +141,7 @@ def gflownet_init(conf, dataset):
     # InstrumentedSEHFragTrainer is defined here (inside gflownet_init) because
     # SEHFragTrainer is only importable after _ensure_gflownet_path() has run.
     class InstrumentedSEHFragTrainer(SEHFragTrainer):
-        """SEHFragTrainer subclass that hooks COMP597 TrainerStats into the loop.
+        """SEHFragTrainer subclass that hooks framework TrainerStats into the loop.
 
         Overrides train_batch() and step() to call the stats hooks at the
         correct granularity — per-step, forward, backward, and optimizer —

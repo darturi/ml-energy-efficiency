@@ -1,12 +1,12 @@
 # Programming Guide
 
-This document attemps to provide guidelines to add code in the repository. Make sure to read through it carefully to make it easier to add the code for your project.
+This document provides guidelines for extending the framework with new models, data loaders, and measurement backends.
 
 ## Auto-discovery
 
-Auto-discovery is the feature that is used so that you can easily add your components to this code without having to change the provided code.
+Auto-discovery allows new components to be added without modifying existing framework code.
 
-The idea behind auto-discovery is that we provide you with where to put your code and what it should contain, and if you do so, the provided code in this repository will be able to pick up your components without you modifying the provided code. Typically, auto-discovery will ask the following:
+The pattern works by specifying where to place your code and what interface it should satisfy. The framework scans these locations at runtime and registers any conforming components automatically. Typically, auto-discovery requires:
 
 | Category | Requirement | Description |
 | :--- | :---: | :--- |
@@ -157,15 +157,15 @@ Your arguments should become available with the `--trainer_configs.<trainer_name
 
 ## Data
 
-Additional information will be added as needed during the semester.
+See the existing implementations for reference.
 
 ## Trainers
 
-Additional information will be added as needed during the semester.
+See the existing implementations for reference.
 
 ## Measurements
 
-Additional information will be added as needed during the semester.
+See the existing implementations for reference.
 
 ## Logging
 

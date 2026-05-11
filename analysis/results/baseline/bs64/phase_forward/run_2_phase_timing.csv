@@ -1,0 +1,4 @@
+phase,mean_ms,std_ms,n
+forward,16.75576546857143,4.241617938068947,350
+backward,nan,nan,0
+optimizer,nan,nan,0

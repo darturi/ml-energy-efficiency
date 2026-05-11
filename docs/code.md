@@ -45,7 +45,7 @@ This submodule provides utilities to the configurations. There are three importa
 
 This module provides the means to load a dataset into memory. It is meant to obtain a [`torch.utils.data.Dataset`](https://docs.pytorch.org/docs/stable/data.html#torch.utils.data.Dataset) object. It is one of those modules that integrates the [auto-discovery](#auto_discovery) feature. Submodules can be added to provide additional functions to load datasets, which will be automatically detected and imported at runtime. Please find details about adding dataset load functions in the [dedicated documentation](code_extensions.md#data).
 
-The starter code provided contains the `dataset` submodule, which provides a small wrapper to Hugging Face's [datasets](https://huggingface.co/docs/datasets/index).
+The base framework includes the `dataset` submodule, which provides a small wrapper to Hugging Face's [datasets](https://huggingface.co/docs/datasets/index).
 
 ## `models`
 
@@ -75,4 +75,4 @@ This module provides a set of classes that trainers can use to collect metrics d
 
 > PATH=`src/auto_discovery`
 
-This module provides the means to import additional modules at runtime. This allows adding features without modifying any of the original files of the repository. It will allow a transparent merge of all the sub-projects that will be completed during the semester. Under no circumstances should this module be changed.
+This module provides the means to import additional modules at runtime. This allows adding features without modifying any of the original files of the repository, enabling a clean plugin architecture where new models and measurement backends can be added without touching existing code.
