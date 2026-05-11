@@ -59,7 +59,6 @@ This project extends a provided training framework with:
 │   ├── plots/                    # Generated figures (baseline, workers, comparison)
 │   └── results/                  # Raw experiment CSVs
 ├── paper/                        # IEEE-formatted research paper
-│   ├── article.tex               # LaTeX source
 │   ├── article.pdf               # Compiled paper
 │   └── sections/                 # Paper sections
 ├── docs/                         # Technical documentation
